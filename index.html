@@ -417,7 +417,7 @@ h1 {
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as firebaseSignOut, onAuthStateChanged }
+  import { getAuth, GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, signOut as firebaseSignOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js";
 
   const firebaseConfig = {
@@ -431,13 +431,20 @@ h1 {
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  const provider = new GoogleAuthProvider();
 
-  // Auth state listener
+  // Her girişte Google şifre ekranını zorla
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'login' });
+
+  // Sayfa açılınca mevcut oturumu kapat — otomatik giriş olmasın
+  let justSignedIn = false;
+  firebaseSignOut(auth);
+
+  // Auth state — sadece buton ile giriş sonrası tetiklensin
   onAuthStateChanged(auth, (user) => {
-    if (user) {
+    if (user && justSignedIn) {
       showUserView(user);
-    } else {
+    } else if (!user) {
       showLoginView();
     }
   });
@@ -488,6 +495,7 @@ h1 {
     btn.disabled = true;
     setStatus('<span class="spinner"></span> Google ile bağlanılıyor…', 'loading');
     try {
+      justSignedIn = true;
       await signInWithPopup(auth, provider);
       setStatus('', '');
     } catch (err) {
@@ -502,6 +510,7 @@ h1 {
   };
 
   window.signOut = async () => {
+    justSignedIn = false;
     await firebaseSignOut(auth);
   };
 </script>
